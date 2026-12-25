@@ -1,0 +1,10 @@
+{
+  "name": "LedgerPro",
+  "short_name": "LedgerPro",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#070d1a",
+  "theme_color": "#070d1a",
+  "dir": "rtl",
+  "lang": "ar"
+}
