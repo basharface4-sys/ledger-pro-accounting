@@ -70,6 +70,20 @@
     .btn-emerald { background: rgba(16, 185, 129, 0.16); color: #6ee7b7; border-color: rgba(16, 185, 129, 0.35); }
     .btn-ghost { background: var(--card-solid); color: var(--text); }
 
+    .fx-bar {
+      display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: space-between;
+      background: linear-gradient(135deg, rgba(99, 102, 241, 0.14), rgba(16, 185, 129, 0.1));
+      border: 1px solid rgba(99, 102, 241, 0.35); border-radius: 16px; padding: 12px 16px; margin-bottom: 14px;
+    }
+    .fx-items { display: flex; flex-wrap: wrap; gap: 14px; align-items: center; }
+    .fx-pill {
+      background: rgba(11, 19, 36, 0.7); border: 1px solid var(--border);
+      border-radius: 12px; padding: 6px 12px; font-size: 0.88rem;
+    }
+    .fx-pill strong { color: #6ee7b7; margin-right: 6px; font-size: 0.98rem; }
+    .fx-meta { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; font-size: 0.78rem; color: var(--muted); }
+    .fx-btn { padding: 6px 10px; font-size: 0.8rem; }
+
     .auth-bar {
       display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: space-between;
       background: var(--card); border: 1px solid var(--border); border-radius: 16px; padding: 12px 16px; margin-bottom: 18px;
@@ -147,6 +161,19 @@
           <button class="btn-emerald" id="exportCsv">تصدير CSV</button>
           <button class="btn-ghost" id="printBtn">طباعة / PDF</button>
           <button class="btn-ghost" id="resetDemo">استعادة التجريبي</button>
+        </div>
+      </div>
+
+      <!-- شريط أسعار الصرف التلقائي -->
+      <div class="fx-bar">
+        <div class="fx-items">
+          <div class="fx-pill">🇺🇸 دولار / ل.س: <strong id="fxUsd">--</strong></div>
+          <div class="fx-pill">🇪🇺 يورو / ل.س: <strong id="fxEur">--</strong></div>
+        </div>
+        <div class="fx-meta">
+          <span id="fxTime">بانتظار الاتصال...</span>
+          <button class="btn-emerald fx-btn" id="fxRefreshBtn" type="button">تحديث</button>
+          <button class="btn-ghost fx-btn" id="fxEditBtn" type="button">تعديل يدوي</button>
         </div>
       </div>
 
@@ -241,7 +268,7 @@
   </div>
 
   <script>
-    const STORAGE_E = "lp_entries_v3", STORAGE_A = "lp_accounts_v3";
+    const STORAGE_E = "lp_entries_v3", STORAGE_A = "lp_accounts_v3", STORAGE_FX = "lp_fx_v1";
     const demoEntries = [
       { id: 1, type: "in", party: "فرع اللاذقية", category: "عمليات", amount: 1850, date: "2026-12-20" },
       { id: 2, type: "out", party: "استضافة وأدوات", category: "تشغيل", amount: 220, date: "2026-12-21" }
@@ -253,10 +280,69 @@
     let currentUser = null, flowChart, catChart;
 
     const fmt = (n) => Number(n).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    const fmtInt = (n) => Math.round(Number(n)).toLocaleString("en-US");
     const saveLocal = () => {
       localStorage.setItem(STORAGE_E, JSON.stringify(entries));
       localStorage.setItem(STORAGE_A, JSON.stringify(accounts));
     };
+
+    /* --- تحديث أسعار الصرف تلقائياً عند الاتصال بالإنترنت --- */
+    function renderFx(fx) {
+      if (!fx) return;
+      document.getElementById("fxUsd").textContent = fmtInt(fx.usd) + " ل.س";
+      document.getElementById("fxEur").textContent = fmtInt(fx.eur) + " ل.س";
+      document.getElementById("fxTime").textContent = fx.label || "تم التحديث";
+    }
+
+    async function fetchRates() {
+      const timeEl = document.getElementById("fxTime");
+      if (!navigator.onLine) {
+        const saved = JSON.parse(localStorage.getItem(STORAGE_FX) || "null");
+        if (saved) renderFx({ ...saved, label: "بدون نت (آخر سعر محفوظ)" });
+        else timeEl.textContent = "لا يوجد اتصال بالإنترنت";
+        return;
+      }
+      timeEl.textContent = "جاري التحديث...";
+      try {
+        const res = await fetch("https://open.er-api.com/v6/latest/USD");
+        const data = await res.json();
+        if (data && data.rates && data.rates.SYP && data.rates.EUR) {
+          const usdToSyp = data.rates.SYP;
+          const eurToSyp = data.rates.SYP / data.rates.EUR;
+          const now = new Date().toLocaleTimeString("ar-SY", { hour: "2-digit", minute: "2-digit" });
+          const fx = { usd: usdToSyp, eur: eurToSyp, label: "تحديث تلقائي " + now };
+          localStorage.setItem(STORAGE_FX, JSON.stringify(fx));
+          renderFx(fx);
+        } else {
+          throw new Error("Invalid data");
+        }
+      } catch (e) {
+        const saved = JSON.parse(localStorage.getItem(STORAGE_FX) || "null");
+        if (saved) renderFx({ ...saved, label: "آخر سعر محفوظ" });
+        else timeEl.textContent = "تعذر جلب السعر";
+      }
+    }
+
+    document.getElementById("fxRefreshBtn").addEventListener("click", fetchRates);
+    document.getElementById("fxEditBtn").addEventListener("click", () => {
+      const saved = JSON.parse(localStorage.getItem(STORAGE_FX) || "null") || { usd: 13000, eur: 14000 };
+      const u = prompt("أدخل سعر الدولار مقابل الليرة السورية:", Math.round(saved.usd));
+      if (!u || isNaN(u)) return;
+      const e = prompt("أدخل سعر اليورو مقابل الليرة السورية:", Math.round(saved.eur));
+      if (!e || isNaN(e)) return;
+      const fx = { usd: Number(u), eur: Number(e), label: "سعر يدوي محفوظ" };
+      localStorage.setItem(STORAGE_FX, JSON.stringify(fx));
+      renderFx(fx);
+    });
+
+    window.addEventListener("online", fetchRates);
+    document.addEventListener("visibilitychange", () => {
+      if (document.visibilityState === "visible" && navigator.onLine) fetchRates();
+    });
+    const cachedFx = JSON.parse(localStorage.getItem(STORAGE_FX) || "null");
+    if (cachedFx) renderFx(cachedFx);
+    fetchRates();
+    /* -------------------------------------------------------- */
 
     function renderAccounts() {
       document.getElementById("accountsList").innerHTML = accounts.map(a => `<option value="${a.name}"></option>`).join("");
