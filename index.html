@@ -66,6 +66,7 @@
     .btn-primary { background: var(--indigo); border-color: transparent; color: #fff; }
     .btn-emerald { background: rgba(16, 185, 129, 0.16); color: #6ee7b7; border-color: rgba(16, 185, 129, 0.35); }
     .btn-ghost { background: var(--card); color: var(--text); }
+    .btn-google { background: #ffffff; color: #0f172a; border-color: transparent; }
 
     .fx-bar {
       display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: space-between;
@@ -79,11 +80,12 @@
     .fx-btn { padding: 6px 10px; font-size: 0.8rem; }
 
     .auth-bar {
-      display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: space-between;
+      display: flex; flex-direction: column; gap: 10px;
       background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 12px 14px; margin-bottom: 16px;
     }
     .auth-inputs { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; width: 100%; }
     .auth-inputs input { flex: 1; min-width: 140px; }
+    .auth-error { color: #fda4af; font-size: 0.82rem; min-height: 18px; }
 
     .kpis { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin-bottom: 16px; }
     .kpi { background: var(--card); border: 1px solid var(--border); border-radius: var(--radius); padding: 16px; }
@@ -180,15 +182,17 @@
 
       <div class="auth-bar">
         <div class="auth-inputs" id="authGuestControls">
-          <input id="authEmail" type="email" placeholder="البريد الإلكتروني" />
-          <input id="authPass" type="password" placeholder="كلمة المرور (6+ أحرف)" />
+          <button class="btn-google" id="googleLoginBtn" type="button">الدخول عبر Google</button>
+          <input id="authEmail" type="email" placeholder="البريد الإلكتروني (مثل name@gmail.com)" autocomplete="email" />
+          <input id="authPass" type="password" placeholder="كلمة المرور (8+ أحرف، كبير/صغير/رقم/رمز)" autocomplete="current-password" />
           <button class="btn-primary" id="loginBtn" type="button">دخول</button>
           <button class="btn-emerald" id="signupBtn" type="button">حساب جديد</button>
         </div>
-        <div id="authUserControls" style="display:none;gap:8px;align-items:center;">
+        <div id="authUserControls" style="display:none;gap:8px;align-items:center;justify-content:space-between;">
           <span id="authStatusText" style="color:#6ee7b7;font-size:0.86rem;">متصل بالسحابة</span>
           <button class="btn-ghost" id="logoutBtn" type="button">خروج</button>
         </div>
+        <div id="authError" class="auth-error"></div>
       </div>
 
       <section class="tab-panel active" id="tab-dashboard">
@@ -443,10 +447,11 @@
       currentUser = user;
       const dot = document.getElementById("syncDot"), lbl = document.getElementById("syncLabel"), box = document.getElementById("userEmailBox");
       if (user) {
-        dot.classList.add("online"); lbl.textContent = "متصل بـ Firestore"; box.textContent = user.email;
+        dot.classList.add("online"); lbl.textContent = "متصل بـ Firestore"; box.textContent = user.email || user.uid;
         document.getElementById("authGuestControls").style.display = "none";
         document.getElementById("authUserControls").style.display = "flex";
-        document.getElementById("authStatusText").textContent = "حساب: " + user.email;
+        document.getElementById("authStatusText").textContent = "حساب: " + (user.email || user.uid);
+        document.getElementById("authError").textContent = "";
         entries = cloudEntries; accounts = cloudAccounts;
       } else {
         dot.classList.remove("online"); lbl.textContent = "وضع Demo محلي"; box.textContent = "غير مسجل دخول";
@@ -523,9 +528,56 @@
   </script>
 
   <script type="module">
+    const authError = document.getElementById("authError");
+    const showAuthError = (msg) => { if (authError) authError.textContent = msg; };
+
+    function validateEmailGoogleStyle(rawEmail) {
+      const email = String(rawEmail || "").trim().toLowerCase();
+      const regex = /^[a-z0-9.!#$%&'*+/=?^_`{|}~-]+@([a-z0-9-]+\.)+[a-z]{2,}$/;
+      if (!regex.test(email) || email.includes("..")) {
+        return { ok: false, email, msg: "أدخل بريداً إلكترونياً صحيحاً بدون مسافات (مثل name@gmail.com)." };
+      }
+      return { ok: true, email };
+    }
+
+    function validateStrongPassword(password) {
+      const rules = [
+        { re: /.{8,}/, msg: "كلمة المرور يجب أن تكون 8 أحرف على الأقل." },
+        { re: /[A-Z]/, msg: "أضف حرفاً إنجليزياً كبيراً واحداً على الأقل (A-Z)." },
+        { re: /[a-z]/, msg: "أضف حرفاً إنجليزياً صغيراً واحداً على الأقل (a-z)." },
+        { re: /[0-9]/, msg: "أضف رقماً واحداً على الأقل (0-9)." },
+        { re: /[^A-Za-z0-9]/, msg: "أضف رمزاً واحداً على الأقل (مثل @ # ! $)." }
+      ];
+      for (const r of rules) {
+        if (!r.re.test(password)) return { ok: false, msg: r.msg };
+      }
+      return { ok: true };
+    }
+
+    function mapAuthError(code) {
+      switch (code) {
+        case "auth/email-already-in-use": return "هذا البريد مسجّل مسبقاً، اضغط دخول.";
+        case "auth/invalid-email": return "صيغة البريد الإلكتروني غير صالحة.";
+        case "auth/invalid-credential": return "البريد الإلكتروني أو كلمة المرور غير صحيحة.";
+        case "auth/weak-password": return "كلمة المرور ضعيفة حسب معايير Firebase.";
+        case "auth/unauthorized-domain": return "هذا النطاق غير مضاف في Authorized domains.";
+        default: return "تعذّر إتمام المصادقة: " + code;
+      }
+    }
+
     try {
       const { initializeApp } = await import("https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js");
-      const { getAuth, onAuthStateChanged, signInWithEmailAndPassword, createUserWithEmailAndPassword, signOut } = await import("https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js");
+      const {
+        getAuth,
+        GoogleAuthProvider,
+        signInWithPopup,
+        signInWithRedirect,
+        getRedirectResult,
+        onAuthStateChanged,
+        signInWithEmailAndPassword,
+        createUserWithEmailAndPassword,
+        signOut
+      } = await import("https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js");
       const { getFirestore, collection, doc, setDoc, deleteDoc, getDocs } = await import("https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js");
 
       const firebaseConfig = {
@@ -540,6 +592,7 @@
       const app = initializeApp(firebaseConfig);
       const auth = getAuth(app);
       const db = getFirestore(app);
+      const googleProvider = new GoogleAuthProvider();
 
       window.lpCloud = {
         saveEntry: (uid, item) => setDoc(doc(db, "users", uid, "entries", String(item.id)), item),
@@ -547,14 +600,50 @@
         saveAccount: (uid, acc) => setDoc(doc(db, "users", uid, "accounts", acc.name), acc)
       };
 
+      const authEmail = document.getElementById("authEmail");
+      const authPass = document.getElementById("authPass");
+
+      getRedirectResult(auth).catch((err) => {
+        if (err && err.code) showAuthError(mapAuthError(err.code));
+      });
+
+      document.getElementById("googleLoginBtn").addEventListener("click", async () => {
+        showAuthError("");
+        try {
+          await signInWithPopup(auth, googleProvider);
+        } catch (err) {
+          if (err.code === "auth/popup-blocked" || err.code === "auth/operation-not-supported-in-this-environment") {
+            await signInWithRedirect(auth, googleProvider);
+          } else {
+            showAuthError(mapAuthError(err.code));
+          }
+        }
+      });
+
       document.getElementById("loginBtn").addEventListener("click", async () => {
-        try { await signInWithEmailAndPassword(auth, authEmail.value.trim(), authPass.value); }
-        catch (err) { alert(err.message); }
+        showAuthError("");
+        const check = validateEmailGoogleStyle(authEmail.value);
+        if (!check.ok) return showAuthError(check.msg);
+        try {
+          await signInWithEmailAndPassword(auth, check.email, authPass.value);
+        } catch (err) {
+          showAuthError(mapAuthError(err.code));
+        }
       });
+
       document.getElementById("signupBtn").addEventListener("click", async () => {
-        try { await createUserWithEmailAndPassword(auth, authEmail.value.trim(), authPass.value); }
-        catch (err) { alert(err.message); }
+        showAuthError("");
+        const check = validateEmailGoogleStyle(authEmail.value);
+        if (!check.ok) return showAuthError(check.msg);
+        const passCheck = validateStrongPassword(authPass.value);
+        if (!passCheck.ok) return showAuthError(passCheck.msg);
+        try {
+          await createUserWithEmailAndPassword(auth, check.email, authPass.value);
+        } catch (err) {
+          showAuthError(mapAuthError(err.code));
+        }
       });
+
       document.getElementById("logoutBtn").addEventListener("click", () => signOut(auth));
 
       onAuthStateChanged(auth, async (user) => {
@@ -563,7 +652,9 @@
         const aSnap = await getDocs(collection(db, "users", user.uid, "accounts"));
         window.applyCloudState(user, eSnap.docs.map(d => d.data()), aSnap.docs.map(d => d.data()));
       });
-    } catch {}
+    } catch (err) {
+      showAuthError("تعذّر تحميل Firebase Auth: " + (err?.message || err));
+    }
   </script>
 </body>
 </html>
