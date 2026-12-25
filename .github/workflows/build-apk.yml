@@ -1,4 +1,4 @@
-name: Build Android APK
+name: Build Release APK
 on:
   workflow_dispatch:
 jobs:
@@ -13,7 +13,7 @@ jobs:
         with:
           distribution: "temurin"
           java-version: "21"
-      - name: Build Capacitor Native WebView App
+      - name: Build & Sign Release APK
         run: |
           mkdir -p android-wrapper/www
           cd android-wrapper
@@ -22,7 +22,7 @@ jobs:
           echo '<!doctype html><html><body>Loading...</body></html>' > www/index.html
           cat << 'EOF' > capacitor.config.json
           {
-            "appId": "com.ledgerpro.saas",
+            "appId": "com.basharesbahia.ledgerpro",
             "appName": "LedgerPro",
             "webDir": "www",
             "server": {
@@ -32,8 +32,11 @@ jobs:
           }
           EOF
           npx cap add android
-          cd android && chmod +x gradlew && ./gradlew assembleDebug
+          keytool -genkey -v -keystore release-key.jks -keyalg RSA -keysize 2048 -validity 10000 -alias ledgerpro -storepass ledger1234 -keypass ledger1234 -dname "CN=Bashar Esbahia, OU=LedgerPro, O=Bashar Esbahia, L=Latakia, S=Latakia, C=SY"
+          cd android && chmod +x gradlew && ./gradlew assembleRelease
+          $ANDROID_HOME/build-tools/$(ls $ANDROID_HOME/build-tools | tail -n 1)/zipalign -v -p 4 app/build/outputs/apk/release/app-release-unsigned.apk app/build/outputs/apk/release/app-aligned.apk
+          $ANDROID_HOME/build-tools/$(ls $ANDROID_HOME/build-tools | tail -n 1)/apksigner sign --ks ../release-key.jks --ks-pass pass:ledger1234 --key-pass pass:ledger1234 --out app/build/outputs/apk/release/LedgerPro-v1.0-release.apk app/build/outputs/apk/release/app-aligned.apk
       - uses: actions/upload-artifact@v4
         with:
-          name: LedgerPro-APK
-          path: android-wrapper/android/app/build/outputs/apk/debug/app-debug.apk
+          name: LedgerPro-Release-APK
+          path: android-wrapper/android/app/build/outputs/apk/release/LedgerPro-v1.0-release.apk
