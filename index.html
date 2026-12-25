@@ -304,11 +304,12 @@
       }
       timeEl.textContent = "جاري التحديث...";
       try {
-        const res = await fetch("https://open.er-api.com/v6/latest/USD");
+        const res = await fetch("https://cdn.jsdelivr.net/npm/@fawazahmed0/currency-api@latest/v1/currencies/usd.json");
         const data = await res.json();
-        if (data && data.rates && data.rates.SYP && data.rates.EUR) {
-          const usdToSyp = data.rates.SYP;
-          const eurToSyp = data.rates.SYP / data.rates.EUR;
+        if (data && data.usd && data.usd.syp && data.usd.eur) {
+          let usdToSyp = data.usd.syp;
+          let eurToSyp = data.usd.syp / data.usd.eur;
+          if (usdToSyp < 1000) { usdToSyp *= 100; eurToSyp *= 100; }
           const now = new Date().toLocaleTimeString("ar-SY", { hour: "2-digit", minute: "2-digit" });
           const fx = { usd: usdToSyp, eur: eurToSyp, label: "تحديث تلقائي " + now };
           localStorage.setItem(STORAGE_FX, JSON.stringify(fx));
