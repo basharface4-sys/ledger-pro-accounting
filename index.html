@@ -3,61 +3,58 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>LedgerPro — نظام محاسبي سحابي تفاعلي</title>
+  <title>LedgerPro — نظام محاسبي سحابي</title>
   <link rel="manifest" href="manifest.json" />
   <meta name="theme-color" content="#070d1a" />
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet">
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js" defer></script>
   <style>
     :root {
-      --bg: #070d1a; --sidebar: #0d1629; --card: rgba(19, 31, 56, 0.88);
-      --card-solid: #131f38; --input: #0b1324; --border: rgba(148, 163, 184, 0.16);
+      --bg: #070d1a; --sidebar: #0d1629; --card: #131f38;
+      --input: #0b1324; --border: rgba(148, 163, 184, 0.18);
       --text: #f8fafc; --muted: #94a3b8; --emerald: #10b981; --rose: #f43f5e;
-      --indigo: #6366f1; --amber: #f59e0b; --radius: 18px;
+      --indigo: #6366f1; --amber: #f59e0b; --radius: 16px;
     }
     * { box-sizing: border-box; font-family: "Cairo", system-ui, sans-serif; }
-    html, body { max-width: 100vw; overflow-x: hidden; }
     body {
-      margin: 0; color: var(--text); min-height: 100vh;
-      background:
-        radial-gradient(900px 500px at 90% -5%, rgba(99, 102, 241, 0.22), transparent 60%),
-        radial-gradient(700px 450px at 10% 10%, rgba(16, 185, 129, 0.12), transparent 55%),
-        var(--bg);
+      margin: 0; background-color: var(--bg); color: var(--text);
+      min-height: 100vh; overflow-x: hidden;
+    }
+    #errBanner {
+      display: none; background: #991b1b; color: #fff; padding: 10px 14px;
+      font-size: 0.82rem; text-align: center; position: sticky; top: 0; z-index: 9999;
     }
     .app { display: grid; grid-template-columns: 265px 1fr; min-height: 100vh; }
     aside {
-      background: var(--sidebar); border-left: 1px solid var(--border); padding: 22px 16px;
-      display: flex; flex-direction: column; gap: 18px; position: sticky; top: 0; height: 100vh;
+      background: var(--sidebar); border-left: 1px solid var(--border); padding: 20px 14px;
+      display: flex; flex-direction: column; gap: 16px; position: sticky; top: 0; height: 100vh;
     }
-    .logo { display: flex; align-items: center; gap: 12px; padding: 8px 10px; }
+    .logo { display: flex; align-items: center; gap: 12px; padding: 6px 8px; }
     .logo-mark {
-      width: 42px; height: 42px; border-radius: 13px; color: #fff; font-weight: 800; font-size: 1.15rem;
+      width: 40px; height: 40px; border-radius: 12px; color: #fff; font-weight: 800; font-size: 1.1rem;
       background: linear-gradient(135deg, var(--indigo), var(--emerald)); display: grid; place-items: center;
     }
     .logo strong { display: block; font-size: 1.05rem; }
-    .logo small { color: var(--muted); font-size: 0.76rem; }
+    .logo small { color: var(--muted); font-size: 0.75rem; }
     nav { display: flex; flex-direction: column; gap: 6px; }
     .nav-btn {
       width: 100%; text-align: right; background: transparent; color: var(--muted);
       border: 1px solid transparent; padding: 11px 14px; border-radius: 12px; font-weight: 600; cursor: pointer;
     }
     .nav-btn.active {
-      background: linear-gradient(90deg, rgba(99, 102, 241, 0.22), rgba(16, 185, 129, 0.08));
-      border-color: rgba(99, 102, 241, 0.45); color: #fff;
+      background: rgba(99, 102, 241, 0.22); border-color: rgba(99, 102, 241, 0.45); color: #fff;
     }
     .side-box {
       margin-top: auto; background: rgba(255,255,255,0.03); border: 1px solid var(--border);
-      border-radius: 14px; padding: 12px; font-size: 0.8rem; color: var(--muted);
+      border-radius: 12px; padding: 12px; font-size: 0.8rem; color: var(--muted);
     }
     .dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--amber); margin-left: 6px; }
     .dot.online { background: var(--emerald); }
 
-    main { padding: 24px; max-width: 1360px; width: 100%; margin: 0 auto; min-width: 0; }
-    .topbar { display: flex; flex-wrap: wrap; gap: 14px; justify-content: space-between; align-items: center; margin-bottom: 18px; }
-    .topbar h1 { margin: 0; font-size: 1.45rem; font-weight: 800; }
-    .topbar p { margin: 2px 0 0; color: var(--muted); font-size: 0.88rem; }
+    main { padding: 18px; width: 100%; max-width: 1360px; margin: 0 auto; min-width: 0; }
+    .topbar { display: flex; flex-wrap: wrap; gap: 12px; justify-content: space-between; align-items: center; margin-bottom: 16px; }
+    .topbar h1 { margin: 0; font-size: 1.35rem; font-weight: 800; }
+    .topbar p { margin: 2px 0 0; color: var(--muted); font-size: 0.85rem; }
     .actions { display: flex; flex-wrap: wrap; gap: 8px; }
     .mobile-toggle { display: none; }
 
@@ -66,64 +63,59 @@
       background: var(--input); color: var(--text); font-size: 0.9rem; outline: none;
     }
     button { cursor: pointer; font-weight: 700; }
-    .btn-primary { background: linear-gradient(135deg, var(--indigo), #4f46e5); border-color: transparent; color: #fff; }
+    .btn-primary { background: var(--indigo); border-color: transparent; color: #fff; }
     .btn-emerald { background: rgba(16, 185, 129, 0.16); color: #6ee7b7; border-color: rgba(16, 185, 129, 0.35); }
-    .btn-ghost { background: var(--card-solid); color: var(--text); }
+    .btn-ghost { background: var(--card); color: var(--text); }
 
     .fx-bar {
       display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: space-between;
-      background: linear-gradient(135deg, rgba(99, 102, 241, 0.14), rgba(16, 185, 129, 0.1));
-      border: 1px solid rgba(99, 102, 241, 0.35); border-radius: 16px; padding: 12px 16px; margin-bottom: 14px;
+      background: rgba(99, 102, 241, 0.14); border: 1px solid rgba(99, 102, 241, 0.35);
+      border-radius: 14px; padding: 12px 14px; margin-bottom: 14px;
     }
-    .fx-items { display: flex; flex-wrap: wrap; gap: 14px; align-items: center; }
-    .fx-pill {
-      background: rgba(11, 19, 36, 0.7); border: 1px solid var(--border);
-      border-radius: 12px; padding: 6px 12px; font-size: 0.88rem;
-    }
-    .fx-pill strong { color: #6ee7b7; margin-right: 6px; font-size: 0.98rem; }
+    .fx-items { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+    .fx-pill { background: var(--input); border: 1px solid var(--border); border-radius: 10px; padding: 6px 12px; font-size: 0.86rem; }
+    .fx-pill strong { color: #6ee7b7; margin-right: 4px; }
     .fx-meta { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; font-size: 0.78rem; color: var(--muted); }
     .fx-btn { padding: 6px 10px; font-size: 0.8rem; }
 
     .auth-bar {
       display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: space-between;
-      background: var(--card); border: 1px solid var(--border); border-radius: 16px; padding: 12px 16px; margin-bottom: 18px;
+      background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 12px 14px; margin-bottom: 16px;
     }
     .auth-inputs { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; width: 100%; }
     .auth-inputs input { flex: 1; min-width: 140px; }
 
-    .kpis { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; margin-bottom: 18px; }
-    .kpi { background: var(--card); border: 1px solid var(--border); border-radius: var(--radius); padding: 18px; }
-    .kpi .label { color: var(--muted); font-size: 0.84rem; font-weight: 600; }
-    .kpi .val { font-size: 1.45rem; font-weight: 800; margin-top: 8px; word-break: break-word; }
+    .kpis { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin-bottom: 16px; }
+    .kpi { background: var(--card); border: 1px solid var(--border); border-radius: var(--radius); padding: 16px; }
+    .kpi .label { color: var(--muted); font-size: 0.82rem; font-weight: 600; }
+    .kpi .val { font-size: 1.35rem; font-weight: 800; margin-top: 6px; word-break: break-word; }
     .emerald { color: var(--emerald); } .rose { color: var(--rose); }
 
-    .charts-grid { display: grid; grid-template-columns: 1.75fr 1fr; gap: 14px; margin-bottom: 18px; }
-    .card { background: var(--card); border: 1px solid var(--border); border-radius: var(--radius); padding: 18px; margin-bottom: 18px; min-width: 0; max-width: 100%; }
-    .charts-grid, .charts-grid > div, .table-wrap { min-width: 0; max-width: 100%; }
-    .card canvas.chart-canvas { max-width: 100% !important; max-height: 240px !important; }
-    .card-head { display: flex; flex-wrap: wrap; gap: 10px; justify-content: space-between; align-items: center; margin-bottom: 14px; }
-    .card h2 { margin: 0 0 12px; font-size: 1.05rem; font-weight: 700; }
+    .charts-grid { display: grid; grid-template-columns: 1.7fr 1fr; gap: 12px; margin-bottom: 16px; }
+    .card { background: var(--card); border: 1px solid var(--border); border-radius: var(--radius); padding: 16px; margin-bottom: 16px; min-width: 0; }
+    .card canvas.chart-canvas { max-width: 100% !important; max-height: 230px !important; }
+    .card-head { display: flex; flex-wrap: wrap; gap: 10px; justify-content: space-between; align-items: center; margin-bottom: 12px; }
+    .card h2 { margin: 0 0 12px; font-size: 1.02rem; font-weight: 700; }
     .form-grid { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 10px; align-items: end; }
     .field label { display: block; font-size: 0.78rem; color: var(--muted); margin-bottom: 5px; }
     .field input, .field select { width: 100%; }
 
-    .table-wrap { overflow-x: auto; border-radius: 12px; border: 1px solid var(--border); -webkit-overflow-scrolling: touch; }
-    table { width: 100%; border-collapse: collapse; min-width: 600px; background: rgba(11, 19, 36, 0.55); }
-    th, td { text-align: right; padding: 12px 14px; border-bottom: 1px solid var(--border); font-size: 0.88rem; }
-    th { color: var(--muted); background: rgba(255,255,255,0.02); }
-    .badge { padding: 4px 10px; border-radius: 999px; font-size: 0.76rem; font-weight: 700; }
+    .table-wrap { overflow-x: auto; border-radius: 12px; border: 1px solid var(--border); }
+    table { width: 100%; border-collapse: collapse; min-width: 580px; background: var(--input); }
+    th, td { text-align: right; padding: 11px 12px; border-bottom: 1px solid var(--border); font-size: 0.86rem; }
+    th { color: var(--muted); }
+    .badge { padding: 4px 10px; border-radius: 999px; font-size: 0.75rem; font-weight: 700; }
     .badge-in { background: rgba(16, 185, 129, 0.16); color: #6ee7b7; }
     .badge-out { background: rgba(244, 63, 94, 0.16); color: #fda4af; }
     .del-btn { background: transparent; border-color: rgba(244, 63, 94, 0.35); color: #fda4af; padding: 6px 10px; }
     .tab-panel { display: none; } .tab-panel.active { display: block; }
 
-    /* التوقيع الإلكتروني */
-    .sig-box { margin-top: 16px; border: 1px solid var(--border); border-radius: 14px; padding: 14px; background: rgba(11, 19, 36, 0.6); }
+    .sig-box { margin-top: 16px; border: 1px solid var(--border); border-radius: 14px; padding: 14px; background: var(--input); }
     .sig-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
-    .sig-head span { font-size: 0.88rem; color: var(--muted); font-weight: 600; }
+    .sig-head span { font-size: 0.86rem; color: var(--muted); font-weight: 600; }
     #sigCanvas {
-      width: 100%; height: 150px; background: #070d1a; border: 1px dashed rgba(148, 163, 184, 0.35);
-      border-radius: 10px; touch-action: none; display: block; cursor: crosshair;
+      width: 100%; height: 150px; background: #070d1a; border: 1px dashed rgba(148, 163, 184, 0.4);
+      border-radius: 10px; touch-action: none; display: block;
     }
 
     @media (max-width: 1080px) {
@@ -135,11 +127,12 @@
       aside { position: fixed; right: 0; top: 0; z-index: 50; width: 265px; transform: translateX(100%); transition: 0.22s; }
       aside.open { transform: translateX(0); }
       .mobile-toggle { display: inline-flex; }
-      main { padding: 14px; }
+      main { padding: 12px; }
     }
   </style>
 </head>
 <body>
+  <div id="errBanner"></div>
   <div class="app">
     <aside id="sidebar">
       <div class="logo">
@@ -163,7 +156,7 @@
           <button class="btn-ghost mobile-toggle" id="menuBtn">☰</button>
           <div>
             <h1 id="pageTitle">لوحة القيادة المالية</h1>
-            <p id="pageSub">متابعة التدفق النقدي والمزامنة السحابية مع Firestore</p>
+            <p id="pageSub">متابعة التدفق النقدي والمزامنة السحابية</p>
           </div>
         </div>
         <div class="actions">
@@ -266,11 +259,10 @@
             <div class="field"><label>المبلغ</label><input id="invAmt" type="number" value="150" /></div>
             <div class="field"><label>الخصم</label><input id="invDisc" type="number" value="0" /></div>
           </div>
-          <div style="border:1px dashed var(--border);border-radius:14px;padding:16px;display:flex;justify-content:space-between;align-items:center;">
+          <div style="border:1px dashed var(--border);border-radius:14px;padding:14px;display:flex;justify-content:space-between;align-items:center;">
             <div><strong>فاتورة #LP-2026</strong><div id="invOutClient" style="color:var(--muted)">شركة الأفق التجارية</div></div>
-            <strong class="emerald" id="invTotal" style="font-size:1.3rem;">150.00</strong>
+            <strong class="emerald" id="invTotal" style="font-size:1.25rem;">150.00</strong>
           </div>
-
           <div class="sig-box">
             <div class="sig-head">
               <span>التوقيع الإلكتروني للعميل / المستلم</span>
@@ -284,6 +276,11 @@
   </div>
 
   <script>
+    window.onerror = function(msg) {
+      const b = document.getElementById("errBanner");
+      if (b) { b.style.display = "block"; b.textContent = "تنبيه: " + msg; }
+    };
+
     const STORAGE_E = "lp_entries_v3", STORAGE_A = "lp_accounts_v3", STORAGE_FX = "lp_fx_v1";
     const demoEntries = [
       { id: 1, type: "in", party: "فرع اللاذقية", category: "عمليات", amount: 1850, date: "2026-12-20" },
@@ -292,17 +289,13 @@
     const demoAccounts = [{ name: "فرع اللاذقية", role: "حساب فرعي", opening: 500 }];
 
     function safeParse(key, fallback) {
-      try {
-        const val = localStorage.getItem(key);
-        return val ? JSON.parse(val) : fallback;
-      } catch {
-        return fallback;
-      }
+      try { const v = localStorage.getItem(key); return v ? JSON.parse(v) : fallback; }
+      catch { return fallback; }
     }
 
     let entries = safeParse(STORAGE_E, null) || [...demoEntries];
     let accounts = safeParse(STORAGE_A, null) || [...demoAccounts];
-    let currentUser = null, flowChart, catChart;
+    let currentUser = null, flowChart = null, catChart = null;
 
     const fmt = (n) => Number(n || 0).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
     const fmtInt = (n) => Math.round(Number(n || 0)).toLocaleString("en-US");
@@ -313,7 +306,6 @@
       } catch {}
     };
 
-    /* --- تحديث أسعار الصرف --- */
     function renderFx(fx) {
       if (!fx) return;
       document.getElementById("fxUsd").textContent = fmtInt(fx.usd) + " ل.س";
@@ -339,10 +331,8 @@
           if (usdToSyp < 1000) { usdToSyp *= 100; eurToSyp *= 100; }
           const now = new Date().toLocaleTimeString("ar-SY", { hour: "2-digit", minute: "2-digit" });
           const fx = { usd: usdToSyp, eur: eurToSyp, label: "تحديث تلقائي " + now };
-          localStorage.setItem(STORAGE_FX, JSON.stringify(fx));
+          try { localStorage.setItem(STORAGE_FX, JSON.stringify(fx)); } catch {}
           renderFx(fx);
-        } else {
-          throw new Error("Invalid data");
         }
       } catch {
         const saved = safeParse(STORAGE_FX, null);
@@ -351,77 +341,47 @@
       }
     }
 
-    document.getElementById("fxRefreshBtn").addEventListener("click", fetchRates);
-    document.getElementById("fxEditBtn").addEventListener("click", () => {
-      const saved = safeParse(STORAGE_FX, null) || { usd: 13000, eur: 14000 };
-      const u = prompt("أدخل سعر الدولار مقابل الليرة السورية:", Math.round(saved.usd));
-      if (!u || isNaN(u)) return;
-      const e = prompt("أدخل سعر اليورو مقابل الليرة السورية:", Math.round(saved.eur));
-      if (!e || isNaN(e)) return;
-      const fx = { usd: Number(u), eur: Number(e), label: "سعر يدوي محفوظ" };
-      localStorage.setItem(STORAGE_FX, JSON.stringify(fx));
-      renderFx(fx);
-    });
+    function initSignature() {
+      try {
+        const sigCanvas = document.getElementById("sigCanvas");
+        if (!sigCanvas) return;
+        const sigCtx = sigCanvas.getContext("2d");
+        let drawing = false;
 
-    window.addEventListener("online", fetchRates);
-    document.addEventListener("visibilitychange", () => {
-      if (document.visibilityState === "visible" && navigator.onLine) fetchRates();
-    });
-    const cachedFx = safeParse(STORAGE_FX, null);
-    if (cachedFx) renderFx(cachedFx);
-    fetchRates();
+        window.resizeSigCanvas = function() {
+          const rect = sigCanvas.getBoundingClientRect();
+          if (!rect.width) return;
+          sigCanvas.width = rect.width;
+          sigCanvas.height = rect.height;
+          sigCtx.strokeStyle = "#10b981";
+          sigCtx.lineWidth = 2.5;
+          sigCtx.lineCap = "round";
+          sigCtx.lineJoin = "round";
+        };
 
-    /* --- التوقيع الإلكتروني --- */
-    const sigCanvas = document.getElementById("sigCanvas");
-    const sigCtx = sigCanvas.getContext("2d");
-    let drawing = false;
+        const getPos = (e) => {
+          const rect = sigCanvas.getBoundingClientRect();
+          const t = e.touches ? e.touches[0] : e;
+          return { x: t.clientX - rect.left, y: t.clientY - rect.top };
+        };
 
-    function resizeSigCanvas() {
-      const rect = sigCanvas.getBoundingClientRect();
-      if (!rect.width) return;
-      sigCanvas.width = rect.width;
-      sigCanvas.height = rect.height;
-      sigCtx.strokeStyle = "#10b981";
-      sigCtx.lineWidth = 2.5;
-      sigCtx.lineCap = "round";
-      sigCtx.lineJoin = "round";
+        const start = (e) => { drawing = true; const p = getPos(e); sigCtx.beginPath(); sigCtx.moveTo(p.x, p.y); };
+        const move = (e) => { if (!drawing) return; e.preventDefault(); const p = getPos(e); sigCtx.lineTo(p.x, p.y); sigCtx.stroke(); };
+        const end = () => { drawing = false; };
+
+        sigCanvas.addEventListener("mousedown", start);
+        sigCanvas.addEventListener("mousemove", move);
+        window.addEventListener("mouseup", end);
+        sigCanvas.addEventListener("touchstart", start, { passive: false });
+        sigCanvas.addEventListener("touchmove", move, { passive: false });
+        sigCanvas.addEventListener("touchend", end);
+
+        document.getElementById("clearSigBtn").addEventListener("click", () => {
+          sigCtx.clearRect(0, 0, sigCanvas.width, sigCanvas.height);
+        });
+      } catch {}
     }
 
-    function getPos(e) {
-      const rect = sigCanvas.getBoundingClientRect();
-      const t = e.touches ? e.touches[0] : e;
-      return { x: t.clientX - rect.left, y: t.clientY - rect.top };
-    }
-
-    function startDraw(e) {
-      drawing = true;
-      const p = getPos(e);
-      sigCtx.beginPath();
-      sigCtx.moveTo(p.x, p.y);
-    }
-
-    function draw(e) {
-      if (!drawing) return;
-      e.preventDefault();
-      const p = getPos(e);
-      sigCtx.lineTo(p.x, p.y);
-      sigCtx.stroke();
-    }
-
-    function endDraw() { drawing = false; }
-
-    sigCanvas.addEventListener("mousedown", startDraw);
-    sigCanvas.addEventListener("mousemove", draw);
-    window.addEventListener("mouseup", endDraw);
-    sigCanvas.addEventListener("touchstart", startDraw, { passive: false });
-    sigCanvas.addEventListener("touchmove", draw, { passive: false });
-    sigCanvas.addEventListener("touchend", endDraw);
-
-    document.getElementById("clearSigBtn").addEventListener("click", () => {
-      sigCtx.clearRect(0, 0, sigCanvas.width, sigCanvas.height);
-    });
-
-    /* --- الحسابات والقيود --- */
     function renderAccounts() {
       document.getElementById("accountsList").innerHTML = accounts.map(a => `<option value="${a.name}"></option>`).join("");
       document.getElementById("accBody").innerHTML = accounts.map(a => {
@@ -432,43 +392,45 @@
     }
 
     function render() {
-      const q = document.getElementById("search").value.trim().toLowerCase();
-      const ft = document.getElementById("filterType").value;
-      const list = entries.filter(e => (ft === "all" || e.type === ft) && (!q || e.party.toLowerCase().includes(q) || e.category.toLowerCase().includes(q)));
-      const tin = entries.filter(e => e.type === "in").reduce((s, e) => s + e.amount, 0);
-      const tout = entries.filter(e => e.type === "out").reduce((s, e) => s + e.amount, 0);
-      const net = tin - tout;
-      document.getElementById("kpiIn").textContent = fmt(tin);
-      document.getElementById("kpiOut").textContent = fmt(tout);
-      const netEl = document.getElementById("kpiNet");
-      netEl.textContent = fmt(net); netEl.className = "val " + (net >= 0 ? "emerald" : "rose");
-      document.getElementById("kpiCount").textContent = entries.length;
-      document.getElementById("tbody").innerHTML = list.map(e => `
-        <tr><td>${e.date}</td><td><span class="badge ${e.type==="in"?"badge-in":"badge-out"}">${e.type==="in"?"إيراد":"مصروف"}</span></td>
-        <td>${e.party}</td><td>${e.category}</td><td class="${e.type==="in"?"emerald":"rose"}">${fmt(e.amount)}</td>
-        <td><button class="del-btn" onclick="deleteEntry(${e.id})">حذف</button></td></tr>
-      `).join("") || `<tr><td colspan="6" style="text-align:center;color:var(--muted)">لا توجد قيود</td></tr>`;
-      renderAccounts();
+      try {
+        const q = document.getElementById("search").value.trim().toLowerCase();
+        const ft = document.getElementById("filterType").value;
+        const list = entries.filter(e => (ft === "all" || e.type === ft) && (!q || e.party.toLowerCase().includes(q) || e.category.toLowerCase().includes(q)));
+        const tin = entries.filter(e => e.type === "in").reduce((s, e) => s + e.amount, 0);
+        const tout = entries.filter(e => e.type === "out").reduce((s, e) => s + e.amount, 0);
+        const net = tin - tout;
+        document.getElementById("kpiIn").textContent = fmt(tin);
+        document.getElementById("kpiOut").textContent = fmt(tout);
+        const netEl = document.getElementById("kpiNet");
+        netEl.textContent = fmt(net); netEl.className = "val " + (net >= 0 ? "emerald" : "rose");
+        document.getElementById("kpiCount").textContent = entries.length;
+        document.getElementById("tbody").innerHTML = list.map(e => `
+          <tr><td>${e.date}</td><td><span class="badge ${e.type==="in"?"badge-in":"badge-out"}">${e.type==="in"?"إيراد":"مصروف"}</span></td>
+          <td>${e.party}</td><td>${e.category}</td><td class="${e.type==="in"?"emerald":"rose"}">${fmt(e.amount)}</td>
+          <td><button class="del-btn" onclick="deleteEntry(${e.id})">حذف</button></td></tr>
+        `).join("") || `<tr><td colspan="6" style="text-align:center;color:var(--muted)">لا توجد قيود</td></tr>`;
+        renderAccounts();
 
-      if (typeof Chart !== "undefined") {
-        const dates = [...new Set(entries.map(e => e.date))].sort();
-        const ins = dates.map(d => entries.filter(e => e.date===d && e.type==="in").reduce((s,e)=>s+e.amount,0));
-        const outs = dates.map(d => entries.filter(e => e.date===d && e.type==="out").reduce((s,e)=>s+e.amount,0));
-        const cats = [...new Set(entries.filter(e => e.type==="out").map(e => e.category))];
-        const cvals = cats.map(c => entries.filter(e => e.type==="out" && e.category===c).reduce((s,e)=>s+e.amount,0));
-        if (flowChart) flowChart.destroy();
-        flowChart = new Chart(document.getElementById("flowChart"), {
-          type:"line",
-          data:{ labels:dates, datasets:[{label:"مداخيل",data:ins,borderColor:"#10b981"},{label:"مصاريف",data:outs,borderColor:"#f43f5e"}] },
-          options:{ responsive:true, maintainAspectRatio:false }
-        });
-        if (catChart) catChart.destroy();
-        catChart = new Chart(document.getElementById("catChart"), {
-          type:"doughnut",
-          data:{ labels:cats.length?cats:["لا يوجد"], datasets:[{data:cvals.length?cvals:[1],backgroundColor:["#6366f1","#10b981","#f43f5e","#f59e0b"]}] },
-          options:{ responsive:true, maintainAspectRatio:false }
-        });
-      }
+        if (typeof Chart !== "undefined") {
+          const dates = [...new Set(entries.map(e => e.date))].sort();
+          const ins = dates.map(d => entries.filter(e => e.date===d && e.type==="in").reduce((s,e)=>s+e.amount,0));
+          const outs = dates.map(d => entries.filter(e => e.date===d && e.type==="out").reduce((s,e)=>s+e.amount,0));
+          const cats = [...new Set(entries.filter(e => e.type==="out").map(e => e.category))];
+          const cvals = cats.map(c => entries.filter(e => e.type==="out" && e.category===c).reduce((s,e)=>s+e.amount,0));
+          if (flowChart) flowChart.destroy();
+          flowChart = new Chart(document.getElementById("flowChart"), {
+            type:"line",
+            data:{ labels:dates, datasets:[{label:"مداخيل",data:ins,borderColor:"#10b981"},{label:"مصاريف",data:outs,borderColor:"#f43f5e"}] },
+            options:{ responsive:true, maintainAspectRatio:false }
+          });
+          if (catChart) catChart.destroy();
+          catChart = new Chart(document.getElementById("catChart"), {
+            type:"doughnut",
+            data:{ labels:cats.length?cats:["لا يوجد"], datasets:[{data:cvals.length?cvals:[1],backgroundColor:["#6366f1","#10b981","#f43f5e","#f59e0b"]}] },
+            options:{ responsive:true, maintainAspectRatio:false }
+          });
+        }
+      } catch {}
     }
 
     window.deleteEntry = async (id) => {
@@ -476,49 +438,6 @@
       saveLocal(); render();
       if (currentUser && window.lpCloud) await window.lpCloud.deleteEntry(currentUser.uid, id);
     };
-
-    document.querySelectorAll(".nav-btn").forEach(b => b.addEventListener("click", () => {
-      document.querySelectorAll(".nav-btn").forEach(x=>x.classList.remove("active"));
-      document.querySelectorAll(".tab-panel").forEach(x=>x.classList.remove("active"));
-      b.classList.add("active"); document.getElementById("tab-"+b.dataset.tab).classList.add("active");
-      document.getElementById("pageTitle").textContent = b.textContent;
-      document.getElementById("sidebar").classList.remove("open");
-      if (b.dataset.tab === "invoice") setTimeout(resizeSigCanvas, 50);
-    }));
-    document.getElementById("menuBtn").addEventListener("click", () => document.getElementById("sidebar").classList.toggle("open"));
-
-    document.getElementById("entryForm").addEventListener("submit", async (e) => {
-      e.preventDefault();
-      const item = {
-        id: Date.now(), type: document.getElementById("type").value,
-        party: document.getElementById("party").value.trim(), category: document.getElementById("category").value,
-        amount: parseFloat(document.getElementById("amount").value), date: document.getElementById("date").value
-      };
-      entries.unshift(item); saveLocal(); render(); e.target.reset();
-      document.getElementById("date").value = new Date().toISOString().slice(0,10);
-      if (currentUser && window.lpCloud) await window.lpCloud.saveEntry(currentUser.uid, item);
-    });
-
-    document.getElementById("accForm").addEventListener("submit", async (e) => {
-      e.preventDefault();
-      const acc = { name: document.getElementById("accName").value.trim(), role: document.getElementById("accRole").value, opening: parseFloat(document.getElementById("accOpen").value)||0 };
-      accounts.push(acc); saveLocal(); renderAccounts(); e.target.reset();
-      if (currentUser && window.lpCloud) await window.lpCloud.saveAccount(currentUser.uid, acc);
-    });
-
-    ["invClient","invAmt","invDisc"].forEach(id => document.getElementById(id).addEventListener("input", () => {
-      document.getElementById("invOutClient").textContent = document.getElementById("invClient").value || "عميل";
-      const total = Math.max(0, (parseFloat(document.getElementById("invAmt").value)||0) - (parseFloat(document.getElementById("invDisc").value)||0));
-      document.getElementById("invTotal").textContent = fmt(total);
-    }));
-    ["search","filterType"].forEach(id => document.getElementById(id).addEventListener("input", render));
-    document.getElementById("printBtn").addEventListener("click", () => window.print());
-    document.getElementById("resetDemo").addEventListener("click", () => { entries=[...demoEntries]; accounts=[...demoAccounts]; saveLocal(); render(); });
-    document.getElementById("exportCsv").addEventListener("click", () => {
-      const rows = [["التاريخ","النوع","الحساب","الفئة","المبلغ"], ...entries.map(e=>[e.date,e.type,e.party,e.category,e.amount])];
-      const csv = "\uFEFF" + rows.map(r=>r.map(x=>`"${String(x).replace(/"/g,'""')}"`).join(",")).join("\n");
-      const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([csv],{type:"text/csv;charset=utf-8;"})); a.download="ledgerpro.csv"; a.click();
-    });
 
     window.applyCloudState = (user, cloudEntries, cloudAccounts) => {
       currentUser = user;
@@ -537,51 +456,114 @@
       render();
     };
 
-    document.getElementById("date").value = new Date().toISOString().slice(0,10);
+    document.addEventListener("DOMContentLoaded", () => {
+      initSignature();
+      document.getElementById("date").value = new Date().toISOString().slice(0,10);
+      document.getElementById("fxRefreshBtn").addEventListener("click", fetchRates);
+      document.getElementById("fxEditBtn").addEventListener("click", () => {
+        const saved = safeParse(STORAGE_FX, null) || { usd: 13000, eur: 14000 };
+        const u = prompt("سعر الدولار مقابل الليرة السورية:", Math.round(saved.usd));
+        if (!u || isNaN(u)) return;
+        const e = prompt("سعر اليورو مقابل الليرة السورية:", Math.round(saved.eur));
+        if (!e || isNaN(e)) return;
+        const fx = { usd: Number(u), eur: Number(e), label: "سعر يدوي محفوظ" };
+        try { localStorage.setItem(STORAGE_FX, JSON.stringify(fx)); } catch {}
+        renderFx(fx);
+      });
+
+      document.querySelectorAll(".nav-btn").forEach(b => b.addEventListener("click", () => {
+        document.querySelectorAll(".nav-btn").forEach(x=>x.classList.remove("active"));
+        document.querySelectorAll(".tab-panel").forEach(x=>x.classList.remove("active"));
+        b.classList.add("active"); document.getElementById("tab-"+b.dataset.tab).classList.add("active");
+        document.getElementById("pageTitle").textContent = b.textContent;
+        document.getElementById("sidebar").classList.remove("open");
+        if (b.dataset.tab === "invoice" && window.resizeSigCanvas) setTimeout(window.resizeSigCanvas, 60);
+      }));
+      document.getElementById("menuBtn").addEventListener("click", () => document.getElementById("sidebar").classList.toggle("open"));
+
+      document.getElementById("entryForm").addEventListener("submit", async (e) => {
+        e.preventDefault();
+        const item = {
+          id: Date.now(), type: document.getElementById("type").value,
+          party: document.getElementById("party").value.trim(), category: document.getElementById("category").value,
+          amount: parseFloat(document.getElementById("amount").value), date: document.getElementById("date").value
+        };
+        entries.unshift(item); saveLocal(); render(); e.target.reset();
+        document.getElementById("date").value = new Date().toISOString().slice(0,10);
+        if (currentUser && window.lpCloud) await window.lpCloud.saveEntry(currentUser.uid, item);
+      });
+
+      document.getElementById("accForm").addEventListener("submit", async (e) => {
+        e.preventDefault();
+        const acc = { name: document.getElementById("accName").value.trim(), role: document.getElementById("accRole").value, opening: parseFloat(document.getElementById("accOpen").value)||0 };
+        accounts.push(acc); saveLocal(); renderAccounts(); e.target.reset();
+        if (currentUser && window.lpCloud) await window.lpCloud.saveAccount(currentUser.uid, acc);
+      });
+
+      ["invClient","invAmt","invDisc"].forEach(id => document.getElementById(id).addEventListener("input", () => {
+        document.getElementById("invOutClient").textContent = document.getElementById("invClient").value || "عميل";
+        const total = Math.max(0, (parseFloat(document.getElementById("invAmt").value)||0) - (parseFloat(document.getElementById("invDisc").value)||0));
+        document.getElementById("invTotal").textContent = fmt(total);
+      }));
+      ["search","filterType"].forEach(id => document.getElementById(id).addEventListener("input", render));
+      document.getElementById("printBtn").addEventListener("click", () => window.print());
+      document.getElementById("resetDemo").addEventListener("click", () => { entries=[...demoEntries]; accounts=[...demoAccounts]; saveLocal(); render(); });
+      document.getElementById("exportCsv").addEventListener("click", () => {
+        const rows = [["التاريخ","النوع","الحساب","الفئة","المبلغ"], ...entries.map(e=>[e.date,e.type,e.party,e.category,e.amount])];
+        const csv = "\uFEFF" + rows.map(r=>r.map(x=>`"${String(x).replace(/"/g,'""')}"`).join(",")).join("\n");
+        const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([csv],{type:"text/csv;charset=utf-8;"})); a.download="ledgerpro.csv"; a.click();
+      });
+
+      const cachedFx = safeParse(STORAGE_FX, null);
+      if (cachedFx) renderFx(cachedFx);
+      fetchRates();
+      render();
+    });
     window.addEventListener("load", render);
-    render();
   </script>
 
   <script type="module">
-    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
-    import { getAuth, onAuthStateChanged, signInWithEmailAndPassword, createUserWithEmailAndPassword, signOut } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
-    import { getFirestore, collection, doc, setDoc, deleteDoc, getDocs } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+    try {
+      const { initializeApp } = await import("https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js");
+      const { getAuth, onAuthStateChanged, signInWithEmailAndPassword, createUserWithEmailAndPassword, signOut } = await import("https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js");
+      const { getFirestore, collection, doc, setDoc, deleteDoc, getDocs } = await import("https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js");
 
-    const firebaseConfig = {
-      apiKey: "AIzaSyCULpmBELgOchi0cjZ8dBxAu45vhCcAZE0",
-      authDomain: "ledgerpro-saas-203e3.firebaseapp.com",
-      projectId: "ledgerpro-saas-203e3",
-      storageBucket: "ledgerpro-saas-203e3.firebasestorage.app",
-      messagingSenderId: "1097831245228",
-      appId: "1:1097831245228:web:10bc9c2a20c362e1fe4609"
-    };
+      const firebaseConfig = {
+        apiKey: "AIzaSyCULpmBELgOchi0cjZ8dBxAu45vhCcAZE0",
+        authDomain: "ledgerpro-saas-203e3.firebaseapp.com",
+        projectId: "ledgerpro-saas-203e3",
+        storageBucket: "ledgerpro-saas-203e3.firebasestorage.app",
+        messagingSenderId: "1097831245228",
+        appId: "1:1097831245228:web:10bc9c2a20c362e1fe4609"
+      };
 
-    const app = initializeApp(firebaseConfig);
-    const auth = getAuth(app);
-    const db = getFirestore(app);
+      const app = initializeApp(firebaseConfig);
+      const auth = getAuth(app);
+      const db = getFirestore(app);
 
-    window.lpCloud = {
-      saveEntry: (uid, item) => setDoc(doc(db, "users", uid, "entries", String(item.id)), item),
-      deleteEntry: (uid, id) => deleteDoc(doc(db, "users", uid, "entries", String(id))),
-      saveAccount: (uid, acc) => setDoc(doc(db, "users", uid, "accounts", acc.name), acc)
-    };
+      window.lpCloud = {
+        saveEntry: (uid, item) => setDoc(doc(db, "users", uid, "entries", String(item.id)), item),
+        deleteEntry: (uid, id) => deleteDoc(doc(db, "users", uid, "entries", String(id))),
+        saveAccount: (uid, acc) => setDoc(doc(db, "users", uid, "accounts", acc.name), acc)
+      };
 
-    document.getElementById("loginBtn").addEventListener("click", async () => {
-      try { await signInWithEmailAndPassword(auth, authEmail.value.trim(), authPass.value); }
-      catch (err) { alert(err.message); }
-    });
-    document.getElementById("signupBtn").addEventListener("click", async () => {
-      try { await createUserWithEmailAndPassword(auth, authEmail.value.trim(), authPass.value); }
-      catch (err) { alert(err.message); }
-    });
-    document.getElementById("logoutBtn").addEventListener("click", () => signOut(auth));
+      document.getElementById("loginBtn").addEventListener("click", async () => {
+        try { await signInWithEmailAndPassword(auth, authEmail.value.trim(), authPass.value); }
+        catch (err) { alert(err.message); }
+      });
+      document.getElementById("signupBtn").addEventListener("click", async () => {
+        try { await createUserWithEmailAndPassword(auth, authEmail.value.trim(), authPass.value); }
+        catch (err) { alert(err.message); }
+      });
+      document.getElementById("logoutBtn").addEventListener("click", () => signOut(auth));
 
-    onAuthStateChanged(auth, async (user) => {
-      if (!user) return window.applyCloudState(null);
-      const eSnap = await getDocs(collection(db, "users", user.uid, "entries"));
-      const aSnap = await getDocs(collection(db, "users", user.uid, "accounts"));
-      window.applyCloudState(user, eSnap.docs.map(d => d.data()), aSnap.docs.map(d => d.data()));
-    });
+      onAuthStateChanged(auth, async (user) => {
+        if (!user) return window.applyCloudState(null);
+        const eSnap = await getDocs(collection(db, "users", user.uid, "entries"));
+        const aSnap = await getDocs(collection(db, "users", user.uid, "accounts"));
+        window.applyCloudState(user, eSnap.docs.map(d => d.data()), aSnap.docs.map(d => d.data()));
+      });
+    } catch {}
   </script>
 </body>
 </html>
