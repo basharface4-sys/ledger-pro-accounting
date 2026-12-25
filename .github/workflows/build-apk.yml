@@ -16,26 +16,48 @@ jobs:
       - name: Build & Sign Release APK
         run: |
           mkdir -p android-wrapper/www
+          cp index.html android-wrapper/www/index.html
+          [ -f manifest.json ] && cp manifest.json android-wrapper/www/manifest.json || true
+
           cd android-wrapper
           npm init -y
           npm install @capacitor/core @capacitor/cli @capacitor/android
-          echo '<!doctype html><html><body>Loading...</body></html>' > www/index.html
+
           cat << 'EOF' > capacitor.config.json
           {
             "appId": "com.basharesbahia.ledgerpro",
             "appName": "LedgerPro",
             "webDir": "www",
             "server": {
-              "url": "https://basharface4-sys.github.io/ledger-pro-accounting/",
+              "androidScheme": "https",
               "cleartext": false
             }
           }
           EOF
+
           npx cap add android
-          keytool -genkey -v -keystore release-key.jks -keyalg RSA -keysize 2048 -validity 10000 -alias ledgerpro -storepass ledger1234 -keypass ledger1234 -dname "CN=Bashar Esbahia, OU=LedgerPro, O=Bashar Esbahia, L=Latakia, S=Latakia, C=SY"
-          cd android && chmod +x gradlew && ./gradlew assembleRelease
-          $ANDROID_HOME/build-tools/$(ls $ANDROID_HOME/build-tools | tail -n 1)/zipalign -v -p 4 app/build/outputs/apk/release/app-release-unsigned.apk app/build/outputs/apk/release/app-aligned.apk
-          $ANDROID_HOME/build-tools/$(ls $ANDROID_HOME/build-tools | tail -n 1)/apksigner sign --ks ../release-key.jks --ks-pass pass:ledger1234 --key-pass pass:ledger1234 --out app/build/outputs/apk/release/LedgerPro-v1.0-release.apk app/build/outputs/apk/release/app-aligned.apk
+          npx cap sync android
+
+          # تأكيد صلاحية الإنترنت في AndroidManifest.xml
+          MANIFEST="android/app/src/main/AndroidManifest.xml"
+          if ! grep -q "android.permission.INTERNET" "$MANIFEST"; then
+            sed -i 's/<application/<uses-permission android:name="android.permission.INTERNET" \/>\n    <application/' "$MANIFEST"
+          fi
+
+          # توليد مفتاح التوقيع
+          keytool -genkeypair -v -keystore release-key.jks -keyalg RSA -keysize 2048 -validity 10000 -alias ledgerpro -storepass ledger1234 -keypass ledger1234 -dname "CN=Bashar Esbahia, OU=LedgerPro, O=Bashar Esbahia, L=Latakia, S=Latakia, C=SY"
+
+          cd android
+          chmod +x gradlew
+          ./gradlew assembleRelease
+
+          BUILD_TOOLS="$ANDROID_HOME/build-tools/$(ls $ANDROID_HOME/build-tools | tail -n 1)"
+          UNSIGNED_APK="app/build/outputs/apk/release/app-release-unsigned.apk"
+          ALIGNED_APK="app/build/outputs/apk/release/app-aligned.apk"
+          SIGNED_APK="app/build/outputs/apk/release/LedgerPro-v1.0-release.apk"
+
+          "$BUILD_TOOLS/zipalign" -v -p 4 "$UNSIGNED_APK" "$ALIGNED_APK"
+          "$BUILD_TOOLS/apksigner" sign --ks ../release-key.jks --ks-pass pass:ledger1234 --key-pass pass:ledger1234 --out "$SIGNED_APK" "$ALIGNED_APK"
       - uses: actions/upload-artifact@v4
         with:
           name: LedgerPro-Release-APK
